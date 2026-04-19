@@ -10,7 +10,7 @@ describe SonosRB::SOAP::Request do
   describe '#perform' do
     let(:http) { instance_double(Net::HTTP) }
     let(:response) { instance_double(Net::HTTPResponse) }
-    let(:expected_body) { SonosRB::SOAP::Envelope.new(operation, namespace, arguments).to_xml }
+    let(:expected_body) { SonosRB::SOAP::Envelope.build(operation, namespace, arguments) }
 
     before do
       allow(Net::HTTP).to receive(:new).with(uri.hostname, uri.port).and_return(http)

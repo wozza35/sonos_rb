@@ -4,10 +4,9 @@ describe SonosRB::SOAP::Envelope do
   let(:namespace) { 'urn:schemas-upnp-org:service:Example:1' }
   let(:operation) { 'TestAction' }
   let(:arguments) { {foo: 'bar', Bar: 'Baz'} }
-  let(:envelope) { described_class.new(operation, namespace, arguments) }
 
-  describe '#to_xml' do
-    subject { envelope.to_xml }
+  describe '.build' do
+    subject { described_class.build(operation, namespace, arguments) }
 
     it 'includes the arguments as child elements' do
       expected_xml = <<~XML
@@ -23,7 +22,7 @@ describe SonosRB::SOAP::Envelope do
 
     context 'without arguments' do
       let(:arguments) { {} }
-      let(:envelope) { described_class.new(operation, namespace, arguments) }
+      subject { described_class.build(operation, namespace, arguments) }
 
       it 'generates the correct XML' do
         expected_xml = <<~XML

@@ -35,7 +35,7 @@ module SonosRB
       end
 
       def request_body
-        Envelope.new(operation, namespace, arguments).to_xml
+        Envelope.build(operation, namespace, arguments)
       end
     end
   end

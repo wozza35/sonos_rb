@@ -1,13 +1,8 @@
 module SonosRB
   module SOAP
-    class Envelope
-      def initialize(operation, namespace, arguments)
-        @operation = operation
-        @namespace = namespace
-        @arguments = arguments
-      end
-
-      def to_xml
+    module Envelope
+      def self.build(operation, namespace, arguments)
+        arguments_xml = arguments.map { |key, value| "<#{key}>#{value}</#{key}>" }.join
         <<~XML
           <?xml version="1.0" encoding="utf-8"?>
           <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
@@ -16,14 +11,6 @@ module SonosRB
             </s:Body>
           </s:Envelope>
         XML
-      end
-
-      private
-
-      attr_reader :operation, :namespace, :arguments
-
-      def arguments_xml
-        arguments.map { |key, value| "<#{key}>#{value}</#{key}>" }.join
       end
     end
   end
