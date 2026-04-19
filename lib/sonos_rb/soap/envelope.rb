@@ -1,11 +1,10 @@
 module SonosRB
   module SOAP
     class Envelope
-      attr_reader :body
-
-      def initialize(operation, namespace)
+      def initialize(operation, namespace, arguments)
         @operation = operation
         @namespace = namespace
+        @arguments = arguments
       end
 
       def to_xml
@@ -13,7 +12,7 @@ module SonosRB
           <?xml version="1.0" encoding="utf-8"?>
           <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
             <s:Body>
-              <u:#{operation} xmlns:u="#{namespace}"/>
+              <u:#{operation} xmlns:u="#{namespace}">#{arguments_xml}</u:#{operation}>
             </s:Body>
           </s:Envelope>
         XML
@@ -21,7 +20,11 @@ module SonosRB
 
       private
 
-      attr_reader :operation, :namespace
+      attr_reader :operation, :namespace, :arguments
+
+      def arguments_xml
+        arguments.map { |key, value| "<#{key}>#{value}</#{key}>" }.join
+      end
     end
   end
 end
