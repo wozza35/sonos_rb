@@ -3,9 +3,9 @@ require "sonos_rb/network"
 describe SonosRB::Network do
   let(:coordinator_udns) { %w[uuid:RINCON_1 uuid:RINCON_3] }
 
-  let(:zone_player_1) { instance_double(SonosRB::ZonePlayer, udn: 'uuid:RINCON_1', coordinator_udns: coordinator_udns) }
-  let(:zone_player_2) { instance_double(SonosRB::ZonePlayer, udn: 'uuid:RINCON_2') }
-  let(:zone_player_3) { instance_double(SonosRB::ZonePlayer, udn: 'uuid:RINCON_3') }
+  let(:zone_player_1) { instance_double(SonosRB::Device::ZonePlayer, udn: 'uuid:RINCON_1', coordinator_udns: coordinator_udns) }
+  let(:zone_player_2) { instance_double(SonosRB::Device::ZonePlayer, udn: 'uuid:RINCON_2') }
+  let(:zone_player_3) { instance_double(SonosRB::Device::ZonePlayer, udn: 'uuid:RINCON_3') }
   let(:zone_players) { [zone_player_1, zone_player_2, zone_player_3] }
 
   describe 'class methods' do

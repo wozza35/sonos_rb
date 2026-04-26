@@ -1,7 +1,7 @@
-require "sonos_rb/zone_player"
+require "sonos_rb/device/zone_player"
 require "sonos_rb/service"
 
-describe SonosRB::ZonePlayer do
+describe SonosRB::Device::ZonePlayer do
   let(:attributes) do
     {
       deviceType: 'urn:schemas-upnp-org:device:ZonePlayer:1',
@@ -16,8 +16,8 @@ describe SonosRB::ZonePlayer do
   end
   let(:zone_player) { described_class.new(attributes) }
 
-  it 'is a UPnP::Device' do
-    expect(zone_player).to be_a(SonosRB::UPnP::Device)
+  it 'is a Device::Base' do
+    expect(zone_player).to be_a(SonosRB::Device::Base)
   end
 
   describe '#room_name' do

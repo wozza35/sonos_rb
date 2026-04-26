@@ -1,6 +1,6 @@
 module SonosRB
-  module UPnP
-    class Device
+  module Device
+    class Base
       attr_reader :services, :embedded_devices
 
       def initialize(attributes, services: [], embedded_devices: [])

@@ -15,7 +15,7 @@ describe SonosRB::DeviceDescription do
     end
 
     it 'returns a ZonePlayer' do
-      expect(zone_player).to be_a(SonosRB::ZonePlayer)
+      expect(zone_player).to be_a(SonosRB::Device::ZonePlayer)
     end
 
     it 'parses the zone player attributes' do

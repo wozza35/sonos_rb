@@ -1,7 +1,7 @@
-require "sonos_rb/upnp/device"
+require "sonos_rb/device/base"
 require "sonos_rb/service/base"
 
-describe SonosRB::UPnP::Device do
+describe SonosRB::Device::Base do
   let(:attributes) do
     {
       deviceType: 'urn:schemas-upnp-org:device:MediaRenderer:1',
