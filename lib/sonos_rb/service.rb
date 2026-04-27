@@ -2,6 +2,7 @@ module SonosRB
   module Service
     autoload :Base, File.expand_path('service/base', __dir__)
     autoload :ZoneGroupTopology, File.expand_path('service/zone_group_topology', __dir__)
+    autoload :RenderingControl, File.expand_path('service/rendering_control', __dir__)
 
     def self.build(attributes:, base_uri:)
       class_name = attributes[:serviceType].split(':')[-2]
