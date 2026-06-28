@@ -1,9 +1,12 @@
 require "sonos_rb/network"
+require "sonos_rb/service"
 
 describe SonosRB::Network do
   let(:coordinator_udns) { %w[uuid:RINCON_1 uuid:RINCON_3] }
+  let(:state) { instance_double(SonosRB::Service::ZoneGroupTopology::GetZoneGroupStateResponse, coordinator_udns: coordinator_udns) }
+  let(:topology) { instance_double(SonosRB::Service::ZoneGroupTopology, name: 'ZoneGroupTopology', get_zone_group_state: state) }
 
-  let(:zone_player_1) { instance_double(SonosRB::Device::ZonePlayer, udn: 'uuid:RINCON_1', coordinator_udns: coordinator_udns) }
+  let(:zone_player_1) { instance_double(SonosRB::Device::ZonePlayer, udn: 'uuid:RINCON_1', all_services: [topology]) }
   let(:zone_player_2) { instance_double(SonosRB::Device::ZonePlayer, udn: 'uuid:RINCON_2') }
   let(:zone_player_3) { instance_double(SonosRB::Device::ZonePlayer, udn: 'uuid:RINCON_3') }
   let(:zone_players) { [zone_player_1, zone_player_2, zone_player_3] }
@@ -46,8 +49,8 @@ describe SonosRB::Network do
 
       it { is_expected.to eq [zone_player_1, zone_player_3] }
 
-      it 'memoizes the request to obtain coordinator_udns' do
-        expect(zone_player_1).to receive(:coordinator_udns).once.and_return(coordinator_udns)
+      it 'memoizes the request to obtain the coordinator udns' do
+        expect(topology).to receive(:get_zone_group_state).once.and_return(state)
         2.times { network.coordinators }
       end
     end

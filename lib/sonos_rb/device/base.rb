@@ -44,10 +44,6 @@ module SonosRB
       private
 
       attr_reader :attributes
-
-      def service(name)
-        services.find { |s| s.name == name }
-      end
     end
   end
 end

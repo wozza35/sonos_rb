@@ -10,10 +10,6 @@ module SonosRB
       def display_name
         attributes[:displayName]
       end
-
-      def coordinator_udns
-        service('ZoneGroupTopology').get_zone_group_state.coordinator_udns
-      end
     end
   end
 end

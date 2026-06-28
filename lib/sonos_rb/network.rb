@@ -4,6 +4,7 @@ require_relative 'device_description'
 module SonosRB
   class Network
     SEARCH_TARGET = "urn:schemas-upnp-org:device:ZonePlayer:1"
+    ZONE_GROUP_TOPOLOGY = "ZoneGroupTopology"
 
     attr_reader :zone_players
 
@@ -26,7 +27,11 @@ module SonosRB
     private
 
     def coordinator_udns
-      @coordinator_udns ||= zone_players.first.coordinator_udns
+      @coordinator_udns ||= topology.get_zone_group_state.coordinator_udns
+    end
+
+    def topology
+      zone_players.first.all_services.find { |service| service.name == ZONE_GROUP_TOPOLOGY }
     end
   end
 end
