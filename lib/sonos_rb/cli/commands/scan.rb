@@ -1,10 +1,10 @@
-require_relative "base"
+require_relative "store_command"
 require_relative "../../network"
 
 module SonosRB
   module CLI
     module Commands
-      class Scan < Base
+      class Scan < StoreCommand
         def self.command_name
           "scan"
         end

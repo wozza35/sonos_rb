@@ -2,10 +2,6 @@ module SonosRB
   module CLI
     module Commands
       class Base
-        def initialize(store)
-          @store = store
-        end
-
         def self.command_name
           raise NotImplementedError
         end
@@ -14,13 +10,17 @@ module SonosRB
           raise NotImplementedError
         end
 
+        def command_name
+          self.class.command_name
+        end
+
+        def help
+          self.class.help
+        end
+
         def execute
           raise NotImplementedError
         end
-
-        private
-
-        attr_reader :store
       end
     end
   end

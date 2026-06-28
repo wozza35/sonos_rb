@@ -1,9 +1,9 @@
-require_relative "base"
+require_relative "store_command"
 
 module SonosRB
   module CLI
     module Commands
-      class Help < Base
+      class Help < StoreCommand
         def self.command_name
           "help"
         end
