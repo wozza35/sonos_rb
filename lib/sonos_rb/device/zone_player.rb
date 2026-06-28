@@ -34,12 +34,6 @@ module SonosRB
       def coordinator_udns
         service('ZoneGroupTopology').get_zone_group_state.coordinator_udns
       end
-
-      private
-
-      def service(name)
-        services.find { |s| s.name == name }
-      end
     end
   end
 end

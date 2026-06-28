@@ -19,6 +19,11 @@ describe SonosRB::Device::Base do
     it { is_expected.to eq 'urn:schemas-upnp-org:device:MediaRenderer:1' }
   end
 
+  describe '#name' do
+    subject { device.name }
+    it { is_expected.to eq 'MediaRenderer' }
+  end
+
   describe '#friendly_name' do
     subject { device.friendly_name }
     it { is_expected.to eq 'Bedroom - Sonos Arc Media Renderer' }
@@ -65,6 +70,19 @@ describe SonosRB::Device::Base do
       let(:device) { described_class.new(attributes, embedded_devices: embedded_devices) }
 
       it { is_expected.to eq embedded_devices }
+    end
+  end
+
+  describe '#all_services' do
+    let(:own_service) { instance_double(SonosRB::Service::Base) }
+    let(:embedded_service) { instance_double(SonosRB::Service::Base) }
+    let(:embedded) { described_class.new(attributes, services: [embedded_service]) }
+    let(:device) { described_class.new(attributes, services: [own_service], embedded_devices: [embedded]) }
+
+    subject { device.all_services }
+
+    it 'returns its own services and those of its embedded devices' do
+      is_expected.to eq [own_service, embedded_service]
     end
   end
 end

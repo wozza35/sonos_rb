@@ -13,6 +13,10 @@ module SonosRB
         attributes[:deviceType]
       end
 
+      def name
+        device_type.split(':')[-2]
+      end
+
       def friendly_name
         attributes[:friendlyName]
       end
@@ -33,9 +37,17 @@ module SonosRB
         attributes[:UDN]
       end
 
+      def all_services
+        services + embedded_devices.flat_map(&:services)
+      end
+
       private
 
       attr_reader :attributes
+
+      def service(name)
+        services.find { |s| s.name == name }
+      end
     end
   end
 end
