@@ -4,6 +4,9 @@ require_relative 'envelope'
 module SonosRB
   module SOAP
     class Request
+      OPEN_TIMEOUT = 5
+      READ_TIMEOUT = 15
+
       def initialize(uri, operation, namespace, arguments)
         @uri = uri
         @operation = operation
@@ -13,6 +16,8 @@ module SonosRB
 
       def perform
         http = Net::HTTP.new(uri.hostname, uri.port)
+        http.open_timeout = OPEN_TIMEOUT
+        http.read_timeout = READ_TIMEOUT
         http.request(build_post)
       end
 

@@ -1,3 +1,4 @@
+require "rexml/document"
 require "sonos_rb/soap/envelope"
 
 describe SonosRB::SOAP::Envelope do
@@ -18,6 +19,15 @@ describe SonosRB::SOAP::Envelope do
         </s:Envelope>
       XML
       expect(subject).to eq(expected_xml)
+    end
+
+    context 'when an argument contains XML' do
+      let(:arguments) { {Meta: '<title>Rock &amp; Roll</title>'} }
+
+      it 'escapes the value so that it survives the round trip' do
+        document = REXML::Document.new(subject)
+        expect(document.elements['//Meta'].text).to eq '<title>Rock &amp; Roll</title>'
+      end
     end
 
     context 'without arguments' do

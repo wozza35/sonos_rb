@@ -8,7 +8,7 @@ describe SonosRB::SOAP::Request do
   let(:unit) { described_class.new(uri, operation, namespace, arguments) }
 
   describe '#perform' do
-    let(:http) { instance_double(Net::HTTP) }
+    let(:http) { instance_double(Net::HTTP, :open_timeout= => nil, :read_timeout= => nil) }
     let(:response) { instance_double(Net::HTTPResponse) }
     let(:expected_body) { SonosRB::SOAP::Envelope.build(operation, namespace, arguments) }
 

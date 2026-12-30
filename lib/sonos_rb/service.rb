@@ -1,6 +1,8 @@
 module SonosRB
   module Service
+    autoload :AVTransport, File.expand_path('service/av_transport', __dir__)
     autoload :Base, File.expand_path('service/base', __dir__)
+    autoload :Error, File.expand_path('service/error', __dir__)
     autoload :ZoneGroupTopology, File.expand_path('service/zone_group_topology', __dir__)
     autoload :RenderingControl, File.expand_path('service/rendering_control', __dir__)
 
