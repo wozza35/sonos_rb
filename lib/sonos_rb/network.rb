@@ -14,11 +14,25 @@ module SonosRB
       new(zone_players)
     end
 
+    # Finds the household through one known speaker, for networks that block
+    # multicast discovery.
+    def self.from_host(host)
+      zone_player = DeviceDescription.new(SSDP::Location.new("http://#{host}:1400/xml/device_description.xml")).fetch
+      locations = new([zone_player]).coordinator_locations
+      new(locations.map { |url| DeviceDescription.new(SSDP::Location.new(url)).fetch })
+    end
+
     def initialize(zone_players)
       @zone_players = zone_players
     end
 
+    def coordinator_locations
+      topology.get_zone_group_state.coordinator_locations
+    end
+
     def coordinators
+      return [] if zone_players.empty?
+
       zone_players.select do |zone_player|
         coordinator_udns.include?(zone_player.udn)
       end
