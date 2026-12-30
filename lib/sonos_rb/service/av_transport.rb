@@ -32,6 +32,10 @@ module SonosRB
         call('Pause', InstanceID: 0)
       end
 
+      def stop
+        call('Stop', InstanceID: 0)
+      end
+
       def next
         call('Next', InstanceID: 0)
       end

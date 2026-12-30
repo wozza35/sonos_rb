@@ -24,6 +24,7 @@
         </template>
       </select>
       <button class="secondary outline" @click="loadSpeakers(true)" :aria-busy="findingSpeakers" :disabled="findingSpeakers">Rescan</button>
+      <button x-show="desktopAudio" @click="command('live')" :disabled="!speakerId || (now?.live && playing)" x-text="now?.live && playing ? 'Playing desktop' : 'Play desktop audio'"></button>
     </div>
   </header>
 
@@ -107,9 +108,9 @@
     </div>
     <div class="transport">
       <div class="buttons">
-        <button class="plain" @click="command('previous')" aria-label="Previous track">⏮&#xFE0E;</button>
+        <button class="plain" @click="command('previous')" :disabled="now?.live" aria-label="Previous track">⏮&#xFE0E;</button>
         <button class="toggle" @click="command(playing ? 'pause' : 'resume')" :aria-label="playing ? 'Pause' : 'Play'" x-text="playing ? '⏸\uFE0E' : '▶\uFE0E'"></button>
-        <button class="plain" @click="command('next')" aria-label="Next track">⏭&#xFE0E;</button>
+        <button class="plain" @click="command('next')" :disabled="now?.live" aria-label="Next track">⏭&#xFE0E;</button>
       </div>
       <div class="progress">
         <span class="time" x-text="time(position)"></span>

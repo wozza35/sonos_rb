@@ -5,10 +5,25 @@ require_relative 'track_metadata'
 module SonosRB
   # Plays music on a coordinator, using its queue so that tracks follow on.
   class Player
+    LIVE_PATH = '/live.mp3'
+    LIVE_TITLE = 'Desktop audio'
+
+    LIVE_METADATA = <<~XML.delete("\n")
+      <DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">
+      <item id="R:0/0/0" parentID="R:0/0" restricted="true">
+      <dc:title>#{LIVE_TITLE}</dc:title>
+      <upnp:class>object.item.audioItem.audioBroadcast</upnp:class>
+      <desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">SA_RINCON65031_</desc>
+      </item>
+      </DIDL-Lite>
+    XML
+
     def initialize(zone_player)
       @zone_player = zone_player
       @lock = Mutex.new
     end
+
+    def host = transport.host
 
     def id
       zone_player.udn.delete_prefix('uuid:')
@@ -39,8 +54,22 @@ module SonosRB
       @lock.synchronize { tracks.each { |track| add_to_queue(track, port) } }
     end
 
+    # Plays the desktop audio stream. The x-rincon-mp3radio scheme makes the
+    # speaker treat it as an endless radio station rather than a file.
+    def play_live(port:)
+      @lock.synchronize do
+        uri = "x-rincon-mp3radio://#{local_address}:#{port}#{LIVE_PATH}"
+        transport.set_av_transport_uri(uri, metadata: LIVE_METADATA)
+        transport.play
+      end
+    end
+
+    # Live streams can't be paused, only stopped.
+    def pause
+      transport.get_position_info.track_uri&.end_with?(LIVE_PATH) ? transport.stop : transport.pause
+    end
+
     def resume = transport.play
-    def pause = transport.pause
     def next = transport.next
     def previous = transport.previous
     def seek(seconds) = transport.seek(seconds)
@@ -51,10 +80,12 @@ module SonosRB
 
     def status
       position = transport.get_position_info
+      live = position.track_uri&.end_with?(LIVE_PATH) || false
       {
+        live:,
         state: transport.get_transport_info.state,
         volume: rendering_control.get_volume.current_volume,
-        title: position.title,
+        title: live ? LIVE_TITLE : position.title,
         artist: position.artist,
         album: position.album,
         track_id: position.track_uri&.[](%r{/media/(\h{16})\.}, 1),

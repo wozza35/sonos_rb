@@ -2,6 +2,7 @@ require 'ipaddr'
 require 'json'
 require 'rack/protection'
 require 'sinatra/base'
+require_relative '../desktop_audio'
 require_relative '../music/library'
 require_relative 'speakers'
 
@@ -17,6 +18,9 @@ module SonosRB
       set :raise_errors, false
       set :library, nil
       set :speakers, nil
+      set :desktop_audio, nil
+      # A live stream never finishes, so don't wait for it when shutting down.
+      set :server_settings, force_shutdown_after: 1
       # Other websites must not be able to reach the API through a rebound domain.
       set :host_authorization, permitted_hosts: [
         'localhost', '.local', Socket.gethostname, IPAddr.new('0.0.0.0/0'), IPAddr.new('::/0')
@@ -27,6 +31,10 @@ module SonosRB
 
       get '/' do
         send_file File.join(settings.public_folder, 'index.html')
+      end
+
+      get '/api/features' do
+        json(desktop_audio: !settings.desktop_audio.nil?)
       end
 
       get '/api/library' do
@@ -55,6 +63,12 @@ module SonosRB
         status 204
       end
 
+      post '/api/speakers/:id/live' do
+        fail_with 404, 'Desktop audio is not enabled.' unless settings.desktop_audio
+        player.play_live(port: request.server_port)
+        status 204
+      end
+
       post '/api/speakers/:id/queue' do
         player.enqueue(requested_tracks, port: request.server_port)
         status 204
@@ -80,6 +94,16 @@ module SonosRB
       # Fetched by the speakers. send_file supports the range requests they make.
       get '/media/:id.:extension' do
         send_file track.path, type: track.content_type
+      end
+
+      # Whatever the desktop is playing is private, so only the speakers may listen.
+      get Player::LIVE_PATH do
+        halt 404 unless settings.desktop_audio
+        halt 403 unless settings.speakers.all.any? { |speaker| speaker.host == env['REMOTE_ADDR'] }
+
+        cache_control :no_store
+        content_type DesktopAudio::CONTENT_TYPE
+        settings.desktop_audio.stream
       end
 
       get '/art/:id' do
