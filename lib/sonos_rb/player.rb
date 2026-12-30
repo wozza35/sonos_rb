@@ -1,0 +1,96 @@
+require 'socket'
+require_relative 'service'
+require_relative 'track_metadata'
+
+module SonosRB
+  # Plays music on a coordinator, using its queue so that tracks follow on.
+  class Player
+    def initialize(zone_player)
+      @zone_player = zone_player
+      @lock = Mutex.new
+    end
+
+    def id
+      zone_player.udn.delete_prefix('uuid:')
+    end
+
+    def name
+      zone_player.room_name
+    end
+
+    def model
+      zone_player.display_name || zone_player.model_name
+    end
+
+    # Replaces the queue. Playback starts as soon as the first track is queued,
+    # because queueing takes one request per track.
+    def play(tracks, port:)
+      @lock.synchronize do
+        first, *rest = tracks
+        transport.remove_all_tracks_from_queue
+        add_to_queue(first, port)
+        transport.set_av_transport_uri("x-rincon-queue:#{id}#0")
+        transport.play
+        rest.each { |track| add_to_queue(track, port) }
+      end
+    end
+
+    def enqueue(tracks, port:)
+      @lock.synchronize { tracks.each { |track| add_to_queue(track, port) } }
+    end
+
+    def resume = transport.play
+    def pause = transport.pause
+    def next = transport.next
+    def previous = transport.previous
+    def seek(seconds) = transport.seek(seconds)
+
+    def volume=(level)
+      rendering_control.set_volume(level)
+    end
+
+    def status
+      position = transport.get_position_info
+      {
+        state: transport.get_transport_info.state,
+        volume: rendering_control.get_volume.current_volume,
+        title: position.title,
+        artist: position.artist,
+        album: position.album,
+        track_id: position.track_uri&.[](%r{/media/(\h{16})\.}, 1),
+        position: position.position,
+        duration: position.duration,
+      }
+    end
+
+    private
+
+    attr_reader :zone_player
+
+    def add_to_queue(track, port)
+      metadata = TrackMetadata.new(track, base_url: "http://#{local_address}:#{port}")
+      transport.add_uri_to_queue(metadata.uri, metadata: metadata.to_xml)
+    end
+
+    # The address of this machine as seen by the speaker, which fetches the
+    # audio from us. Connecting a UDP socket picks a route but sends nothing.
+    def local_address
+      UDPSocket.open do |socket|
+        socket.connect(transport.host, 1400)
+        socket.addr.last
+      end
+    end
+
+    def transport
+      @transport ||= service('AVTransport')
+    end
+
+    def rendering_control
+      @rendering_control ||= service('RenderingControl')
+    end
+
+    def service(name)
+      zone_player.all_services.find { |service| service.name == name }
+    end
+  end
+end

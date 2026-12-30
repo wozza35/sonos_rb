@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+
+require "bundler/setup"
+require "optparse"
+require "sonos_rb/web/app"
+
+options = { music: "~/Music", port: 4567 }
+
+OptionParser.new do |parser|
+  parser.banner = "Usage: sonos_rb_web [options]"
+  parser.on("-m", "--music DIR", "Folder containing your music (default: ~/Music)") { |dir| options[:music] = dir }
+  parser.on("-p", "--port PORT", Integer, "Port to listen on (default: 4567)") { |port| options[:port] = port }
+  parser.on("-s", "--speaker IP", "Address of any Sonos speaker, if discovery finds nothing") { |ip| options[:speaker] = ip }
+end.parse!
+
+library = SonosRB::Music::Library.new(options[:music])
+abort "Music folder not found: #{library.directory}" unless Dir.exist?(library.directory)
+library.scan
+
+SonosRB::Web::App.set(
+  library: library,
+  speakers: SonosRB::Web::Speakers.new(host: options[:speaker]),
+  # The speakers fetch the audio from this server, so it can't be limited to localhost.
+  bind: "0.0.0.0",
+  port: options[:port]
+)
+
+puts "Playing music from #{library.directory}"
+puts "Open http://localhost:#{options[:port]}"
+SonosRB::Web::App.run!
