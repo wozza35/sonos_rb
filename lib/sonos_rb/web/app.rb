@@ -10,6 +10,7 @@ module SonosRB
   module Web
     class App < Sinatra::Base
       MAX_TRACKS = 200
+      FETCH_TIMEOUT = 6
       UNREACHABLE = [SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, EOFError].freeze
 
       set :public_folder, File.expand_path('public', __dir__)
@@ -19,6 +20,8 @@ module SonosRB
       set :library, nil
       set :speakers, nil
       set :desktop_audio, nil
+      set :last_fetches, {}
+      set :static_cache_control, [:no_cache]
       # A live stream never finishes, so don't wait for it when shutting down.
       set :server_settings, force_shutdown_after: 1
       # Other websites must not be able to reach the API through a rebound domain.
@@ -30,6 +33,7 @@ module SonosRB
       use Rack::Protection::HttpOrigin
 
       get '/' do
+        cache_control :no_cache
         send_file File.join(settings.public_folder, 'index.html')
       end
 
@@ -55,22 +59,43 @@ module SonosRB
       end
 
       get '/api/speakers/:id/status' do
-        json(player.status)
+        status = player.status
+        status[:duration] = library.find(status[:track_id])&.duration unless status[:duration]&.positive?
+        json(status)
       end
 
       post '/api/speakers/:id/play' do
-        player.play(requested_tracks, port: request.server_port)
+        expect_fetch { player.play(requested_tracks, port: request.server_port) }
         status 204
       end
 
       post '/api/speakers/:id/live' do
         fail_with 404, 'Desktop audio is not enabled.' unless settings.desktop_audio
-        player.play_live(port: request.server_port)
+        expect_fetch { player.play_live(port: request.server_port) }
         status 204
       end
 
       post '/api/speakers/:id/queue' do
         player.enqueue(requested_tracks, port: request.server_port)
+        status 204
+      end
+
+      get '/api/speakers/:id/queue' do
+        json(player.queue)
+      end
+
+      post '/api/speakers/:id/queue/play' do
+        player.play_from_queue(integer('position', 1..100_000))
+        status 204
+      end
+
+      post '/api/speakers/:id/queue/remove' do
+        player.remove_from_queue(integer('position', 1..100_000))
+        status 204
+      end
+
+      post '/api/speakers/:id/queue/clear' do
+        player.clear_queue
         status 204
       end
 
@@ -93,6 +118,7 @@ module SonosRB
 
       # Fetched by the speakers. send_file supports the range requests they make.
       get '/media/:id.:extension' do
+        record_fetch
         send_file track.path, type: track.content_type
       end
 
@@ -101,6 +127,7 @@ module SonosRB
         halt 404 unless settings.desktop_audio
         halt 403 unless settings.speakers.all.any? { |speaker| speaker.host == env['REMOTE_ADDR'] }
 
+        record_fetch
         cache_control :no_store
         content_type DesktopAudio::CONTENT_TYPE
         settings.desktop_audio.stream
@@ -131,6 +158,35 @@ module SonosRB
 
       def player
         @player ||= settings.speakers.find(params['id']) || fail_with(404, 'Speaker not found. Try rescanning.')
+      end
+
+      def record_fetch
+        settings.last_fetches[env['REMOTE_ADDR']] = now
+      end
+
+      def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+      # A firewall on this computer lets us command a speaker but stops it
+      # fetching the audio, which it reports vaguely or not at all. So check that
+      # it did fetch something, and explain the likely cause if not.
+      def expect_fetch
+        started = now
+        fetched = -> { settings.last_fetches.fetch(player.host, 0) >= started }
+        begin
+          yield
+        rescue Service::Error, Net::ReadTimeout => e
+          raise if fetched.call
+
+          fail_with 502, "#{blocked_message} (#{e.message})"
+        end
+
+        sleep 0.2 until fetched.call || now - started > FETCH_TIMEOUT
+        fail_with 502, blocked_message unless fetched.call || player.status[:state] == 'PLAYING'
+      end
+
+      def blocked_message
+        port = request.server_port
+        "#{player.name} couldn't fetch the audio from this computer. If it has a firewall, allow port #{port} from your network."
       end
 
       def requested_tracks

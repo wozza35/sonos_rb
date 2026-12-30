@@ -30,7 +30,7 @@ end
 
 SonosRB::Web::App.set(
   library: library,
-  speakers: SonosRB::Web::Speakers.new(host: options[:speaker]),
+  speakers: SonosRB::Web::Speakers.new(host: options[:speaker], port: options[:port]),
   desktop_audio: desktop_audio,
   # The speakers fetch the audio from this server, so it can't be limited to localhost.
   bind: "0.0.0.0",
@@ -39,4 +39,5 @@ SonosRB::Web::App.set(
 
 puts "Playing music from #{library.directory}"
 puts "Open http://localhost:#{options[:port]}"
+puts "If this computer has a firewall, allow port #{options[:port]} (TCP and UDP) from your network."
 SonosRB::Web::App.run!

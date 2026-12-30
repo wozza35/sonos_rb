@@ -12,8 +12,9 @@ button.plain:focus-visible { outline: 2px solid var(--pico-primary); }
 
 .topbar, main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
 .topbar { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; }
-.speaker, .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.speaker select { min-width: 12rem; }
+.speaker, .actions { display: flex; gap: .5rem; }
+.actions select { width: auto; }
+.speaker select { min-width: 10rem; }
 .speaker button, .actions button, .heading > button { white-space: nowrap; }
 .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 
@@ -22,21 +23,33 @@ button.plain:focus-visible { outline: 2px solid var(--pico-primary); }
 
 .art { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--pico-border-radius); background: var(--pico-muted-border-color); }
 .albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; }
-.album { text-align: left; min-width: 0; align-self: start; }
+.album { min-width: 0; padding: .5rem; border-radius: var(--pico-border-radius); }
 .album:hover { background: var(--pico-card-sectioning-background-color); }
+.album button { display: block; width: 100%; padding: 0; text-align: left; }
 .album .art { margin-bottom: .5rem; }
-.album strong, .album small, .names > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.album strong { display: block; }
+.album strong, .link, .title > span, .names > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-button.back { padding-left: 0; margin-bottom: .5rem !important; }
+.tabs { justify-content: flex-start; gap: .5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+.tabs button { border-radius: 0; border-bottom: 2px solid transparent; }
+.tabs [aria-current] { border-bottom-color: var(--pico-primary); color: var(--pico-primary); }
+
+button.link { color: var(--pico-muted-color); font-size: .875rem; text-align: left; }
+button.link:not(:disabled):hover { color: var(--pico-primary); text-decoration: underline; }
+button.link:disabled { opacity: 1; }
+
 .tracks { padding: 0; }
-.tracks li { list-style: none; display: flex; margin: 0; border-bottom: 1px solid var(--pico-muted-border-color); }
+.tracks li { list-style: none; margin: 0; display: grid; grid-template-columns: 2.5rem 3fr 2fr 2fr 3.5rem 3rem; align-items: center; border-bottom: 1px solid var(--pico-muted-border-color); }
+.tracks li > * { min-width: 0; }
 .tracks li:hover { background: var(--pico-card-sectioning-background-color); }
-.tracks .current .names > span { color: var(--pico-primary); font-weight: 600; }
-.track { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1rem; text-align: left; }
-.number { width: 2rem; text-align: right; color: var(--pico-muted-color); }
+.tracks .current .title { color: var(--pico-primary); font-weight: 600; }
+.title { display: flex; text-align: left; }
+.title > span { min-width: 0; }
+.number { text-align: right; color: var(--pico-muted-color); }
 .names { flex: 1; min-width: 0; }
+.names > * { display: block; max-width: 100%; }
+.names .link { padding: 0; }
 .time { color: var(--pico-muted-color); font-size: .875rem; font-variant-numeric: tabular-nums; }
-.add { width: 3rem; font-size: 1.25rem; }
 
 .player { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 1.5rem; align-items: center; padding: .75rem 1rem; background: var(--pico-card-background-color); border-top: 1px solid var(--pico-muted-border-color); }
 .now { display: flex; align-items: center; gap: .75rem; min-width: 0; }
@@ -53,9 +66,17 @@ button.back { padding-left: 0; margin-bottom: .5rem !important; }
 @media (max-width: 48rem) {
   body { padding-bottom: 14rem; }
   .topbar { grid-template-columns: 1fr; gap: .5rem; }
+  .speaker, .actions { flex-wrap: wrap; }
   .speaker select { flex: 1; min-width: 0; }
   .albums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
   .player { grid-template-columns: 1fr; gap: .25rem; }
   .now .art { width: 2.5rem; }
   .toast { bottom: 14rem; }
+  .tracks li { grid-template: "number title time action" "number artist time action" / 2rem 1fr 3rem 2.75rem; padding: .25rem 0; }
+  .number { grid-area: number; }
+  .title { grid-area: title; padding-block: .25rem !important; }
+  .artist { grid-area: artist; padding-block: 0 !important; }
+  .tracks .time { grid-area: time; }
+  .action { grid-area: action; }
+  .in-album { display: none; }
 }

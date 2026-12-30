@@ -8,8 +8,8 @@ module SonosRB
 
     attr_reader :zone_players
 
-    def self.discover
-      locations = SSDP::Scanner.new(SEARCH_TARGET).scan
+    def self.discover(**scanner_options)
+      locations = SSDP::Scanner.new(SEARCH_TARGET, **scanner_options).scan
       zone_players = locations.map { |loc| DeviceDescription.new(loc).fetch }
       new(zone_players)
     end

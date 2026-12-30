@@ -5,7 +5,8 @@ module SonosRB
   module Web
     # Remembers the discovered players, as discovery takes several seconds.
     class Speakers
-      def initialize(host: nil)
+      def initialize(port:, host: nil)
+        @port = port
         @host = host
         @lock = Mutex.new
       end
@@ -25,7 +26,7 @@ module SonosRB
       private
 
       def discover
-        network = @host ? Network.from_host(@host) : Network.discover
+        network = @host ? Network.from_host(@host) : Network.discover(port: @port)
         network.coordinators
                .select { |zone_player| zone_player.all_services.any? { |service| service.name == 'AVTransport' } }
                .map { |zone_player| Player.new(zone_player) }

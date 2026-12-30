@@ -26,6 +26,10 @@ module SonosRB
         read_tags
       end
 
+      def filename
+        File.basename(path)
+      end
+
       def extension
         File.extname(path).downcase
       end
@@ -39,7 +43,7 @@ module SonosRB
       end
 
       def to_h
-        { id:, title:, artist:, album:, number:, disc:, duration: }
+        { id:, title:, artist:, album:, number:, disc:, duration:, filename: }
       end
 
       private

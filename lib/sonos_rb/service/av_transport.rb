@@ -24,6 +24,15 @@ module SonosRB
         call('RemoveAllTracksFromQueue', InstanceID: 0)
       end
 
+      # Positions in the queue count from 1.
+      def remove_track_from_queue(number)
+        call('RemoveTrackFromQueue', InstanceID: 0, ObjectID: "Q:0/#{number}", UpdateID: 0)
+      end
+
+      def seek_to_track(number)
+        call('Seek', InstanceID: 0, Unit: 'TRACK_NR', Target: number)
+      end
+
       def play
         call('Play', InstanceID: 0, Speed: 1)
       end

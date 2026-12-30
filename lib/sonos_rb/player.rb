@@ -7,6 +7,7 @@ module SonosRB
   class Player
     LIVE_PATH = '/live.mp3'
     LIVE_TITLE = 'Desktop audio'
+    MAX_QUEUE_ITEMS = 500
 
     LIVE_METADATA = <<~XML.delete("\n")
       <DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">
@@ -21,6 +22,7 @@ module SonosRB
     def initialize(zone_player)
       @zone_player = zone_player
       @lock = Mutex.new
+      @plays = 0
     end
 
     def host = transport.host
@@ -38,17 +40,41 @@ module SonosRB
     end
 
     # Replaces the queue. Playback starts as soon as the first track is queued,
-    # because queueing takes one request per track.
+    # because queueing takes one request per track. Another call to play abandons
+    # whatever is still to be queued.
     def play(tracks, port:)
+      current = @plays += 1
       @lock.synchronize do
         first, *rest = tracks
         transport.remove_all_tracks_from_queue
         add_to_queue(first, port)
-        transport.set_av_transport_uri("x-rincon-queue:#{id}#0")
+        select_queue
         transport.play
-        rest.each { |track| add_to_queue(track, port) }
+        rest.each do |track|
+          break unless current == @plays
+
+          add_to_queue(track, port)
+        end
       end
     end
+
+    def queue
+      response = content_directory.browse_queue(limit: MAX_QUEUE_ITEMS)
+      items = response.items.map { |item| item.to_h.except(:uri).merge(track_id: track_id(item.uri)) }
+      { total: response.total, items: }
+    end
+
+    # Queue positions count from 1.
+    def play_from_queue(position)
+      @lock.synchronize do
+        select_queue
+        transport.seek_to_track(position)
+        transport.play
+      end
+    end
+
+    def remove_from_queue(position) = transport.remove_track_from_queue(position)
+    def clear_queue = transport.remove_all_tracks_from_queue
 
     def enqueue(tracks, port:)
       @lock.synchronize { tracks.each { |track| add_to_queue(track, port) } }
@@ -88,7 +114,8 @@ module SonosRB
         title: live ? LIVE_TITLE : position.title,
         artist: position.artist,
         album: position.album,
-        track_id: position.track_uri&.[](%r{/media/(\h{16})\.}, 1),
+        track_id: track_id(position.track_uri),
+        queue_position: position.track_number,
         position: position.position,
         duration: position.duration,
       }
@@ -97,6 +124,13 @@ module SonosRB
     private
 
     attr_reader :zone_player
+
+    def select_queue
+      transport.set_av_transport_uri("x-rincon-queue:#{id}#0")
+    end
+
+    # The library's id for one of our own URLs
+    def track_id(uri) = uri&.[](%r{/media/(\h{16})\.}, 1)
 
     def add_to_queue(track, port)
       metadata = TrackMetadata.new(track, base_url: "http://#{local_address}:#{port}")
@@ -114,6 +148,10 @@ module SonosRB
 
     def transport
       @transport ||= service('AVTransport')
+    end
+
+    def content_directory
+      @content_directory ||= service('ContentDirectory')
     end
 
     def rendering_control

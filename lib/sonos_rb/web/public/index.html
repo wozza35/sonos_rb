@@ -45,52 +45,104 @@
       </section>
     </template>
 
+    <template x-if="!findingSpeakers && !speakers.length">
+      <p class="notice"><span>No speakers found. If this computer has a firewall, allow port <span x-text="port"></span> (TCP and UDP) from your network, then rescan.</span></p>
+    </template>
+
+    <nav class="tabs" aria-label="Views">
+      <template x-for="[name, label] in [['albums', 'Albums'], ['songs', 'Songs'], ['queue', 'Queue']]" :key="name">
+        <button class="plain" @click="show(name)" :aria-current="view === name && !detail && !searching ? 'page' : null" x-text="label"></button>
+      </template>
+    </nav>
+
     <!-- Albums -->
-    <template x-if="tracks.length && !search.trim() && !album">
+    <template x-if="tracks.length && page === 'albums'">
       <section>
         <div class="heading">
           <h2>Albums</h2>
-          <button class="secondary outline" @click="rescanLibrary" :aria-busy="scanning" :disabled="scanning">Refresh library</button>
+          <div class="actions">
+            <select aria-label="Sort albums" x-model="albumSort">
+              <option value="name">Sort by album</option>
+              <option value="artist">Sort by artist</option>
+            </select>
+            <button class="secondary outline" @click="rescanLibrary" :aria-busy="scanning" :disabled="scanning">Refresh library</button>
+          </div>
         </div>
         <div class="albums">
-          <template x-for="item in albums" :key="item.key">
-            <button class="plain album" @click="openAlbum(item)">
-              <span class="art"><img :src="'/art/' + item.tracks[0].id" alt="" loading="lazy" @error="$el.hidden = true"></span>
-              <strong x-text="item.name"></strong>
-              <small x-text="item.artist"></small>
-            </button>
+          <template x-for="item in sortedAlbums" :key="item.key">
+            <div class="album">
+              <button class="plain" @click="open('album', item.key)">
+                <span class="art"><img :src="'/art/' + item.tracks[0].id" alt="" loading="lazy" @error="$el.hidden = true"></span>
+                <strong x-text="item.name"></strong>
+              </button>
+              <button class="plain link" @click="open('artist', item.artist)" :disabled="!isArtist(item.artist)" x-text="item.artist"></button>
+            </div>
           </template>
         </div>
       </section>
     </template>
 
-    <!-- An album, or search results -->
-    <template x-if="tracks.length && (search.trim() || album)">
+    <!-- All songs, an album, an artist or search results -->
+    <template x-if="tracks.length && page === 'list'">
       <section>
-        <button class="plain back" @click="album = null; search = ''">← All albums</button>
         <div class="heading">
           <div>
-            <h2 x-text="search.trim() ? 'Search results' : album.name"></h2>
-            <small x-text="search.trim() ? resultCount : album.artist"></small>
+            <h2 x-text="heading"></h2>
+            <small x-text="rows.length === 1 ? '1 song' : rows.length + ' songs'"></small>
           </div>
-          <div class="actions" x-show="visibleTracks.length && !search.trim()">
-            <button @click="play(0)" :disabled="!speakerId">Play album</button>
-            <button class="secondary outline" @click="enqueue(visibleTracks)" :disabled="!speakerId">Add to queue</button>
+          <div class="actions">
+            <select aria-label="Sort songs" x-model="sort" x-show="sortable">
+              <option value="title">Sort by title</option>
+              <option value="artist">Sort by artist</option>
+              <option value="album">Sort by album</option>
+              <option value="filename">Sort by filename</option>
+            </select>
+            <button @click="play(0)" :disabled="!speakerId || !rows.length">Play all</button>
+            <button class="secondary outline" @click="enqueue(rows)" :disabled="!speakerId || !rows.length">Add to queue</button>
           </div>
         </div>
-        <p x-show="!visibleTracks.length">Nothing matches your search.</p>
+        <p x-show="!rows.length">Nothing matches your search.</p>
         <ol class="tracks">
-          <template x-for="(track, index) in visibleTracks" :key="track.id">
+          <template x-for="(track, index) in rows.slice(0, shown)" :key="track.id">
             <li :class="{ current: track.id === now?.track_id }">
-              <button class="plain track" @click="play(index)" :disabled="!speakerId">
-                <span class="number" x-text="search.trim() ? '▶' : (track.number || index + 1)"></span>
-                <span class="names">
-                  <span x-text="track.title"></span>
-                  <small x-text="search.trim() ? track.artist + ' · ' + track.album : track.artist"></small>
-                </span>
-                <span class="time" x-text="time(track.duration)"></span>
+              <span class="number" x-text="sortable ? index + 1 : (track.number || index + 1)"></span>
+              <button class="plain title" @click="play(index)" :disabled="!speakerId" :title="track.filename">
+                <span x-text="sortable && sort === 'filename' ? track.filename : track.title"></span>
               </button>
-              <button class="plain add" @click="enqueue([track])" :disabled="!speakerId" :aria-label="'Add ' + track.title + ' to queue'" title="Add to queue">+</button>
+              <button class="plain link artist" @click="open('artist', track.artist)" x-text="track.artist"></button>
+              <button class="plain link in-album" @click="open('album', track.album.toLowerCase())" x-text="track.album"></button>
+              <span class="time" x-text="time(track.duration)"></span>
+              <button class="plain action" @click="enqueue([track])" :disabled="!speakerId" :aria-label="'Add ' + track.title + ' to queue'" title="Add to queue">+</button>
+            </li>
+          </template>
+        </ol>
+        <button class="secondary outline" x-show="rows.length > shown" @click="shown += 200">Show more</button>
+      </section>
+    </template>
+
+    <!-- The speaker's queue -->
+    <template x-if="page === 'queue'">
+      <section>
+        <div class="heading">
+          <div>
+            <h2>Queue</h2>
+            <small x-show="queue.total > queue.items.length" x-text="'Showing the first ' + queue.items.length + ' of ' + queue.total + ' songs'"></small>
+          </div>
+          <div class="actions">
+            <button class="secondary outline" @click="loadQueue" :disabled="!speakerId">Refresh</button>
+            <button class="secondary outline" @click="command('queue/clear')" :disabled="!queue.items.length">Clear queue</button>
+          </div>
+        </div>
+        <p x-show="!queue.items.length">The queue is empty. Play an album, or use + to add a song.</p>
+        <ol class="tracks">
+          <template x-for="(item, index) in queue.items" :key="index">
+            <li :class="{ current: isPlayingFromQueue(item, index) }">
+              <span class="number" x-text="index + 1"></span>
+              <button class="plain title" @click="command('queue/play', { position: index + 1 })"><span x-text="item.title || 'Unknown song'"></span></button>
+              <button class="plain link artist" @click="open('artist', item.artist)" :disabled="!isArtist(item.artist)" x-text="item.artist"></button>
+              <button class="plain link in-album" @click="open('album', item.album.toLowerCase())" :disabled="!isAlbum(item.album)" x-text="item.album"></button>
+              <span class="time" x-text="time(durations.get(item.track_id))"></span>
+              <button class="plain action" @click="command('queue/remove', { position: index + 1 })" :aria-label="'Remove ' + item.title + ' from queue'" title="Remove from queue">✕</button>
             </li>
           </template>
         </ol>
@@ -103,7 +155,7 @@
       <span class="art"><template x-if="now?.track_id"><img :key="now.track_id" :src="'/art/' + now.track_id" alt="" @load="$el.hidden = false" @error="$el.hidden = true"></template></span>
       <div class="names">
         <strong x-text="now?.title || 'Nothing playing'"></strong>
-        <small x-text="now?.artist || ''"></small>
+        <button class="plain link" x-show="now?.artist" @click="open('artist', now.artist)" :disabled="!isArtist(now?.artist)" x-text="now?.artist"></button>
       </div>
     </div>
     <div class="transport">

@@ -21,9 +21,23 @@ Then open http://localhost:4567. MP3, M4A, FLAC, WAV, OGG and WMA files are supp
 | `--speaker IP` | Address of any one speaker, for networks where discovery finds nothing |
 
 The speakers stream the files from this computer, so keep it awake and allow incoming connections if your
-firewall asks. There is no login: anyone on your network can open the player and stream the music in that folder.
+firewall asks (see below). There is no login: anyone on your network can open the player and stream the music in that folder.
 
 Playing a song or album replaces the speaker's current queue.
+
+### Firewall
+
+The speakers connect back to this computer on port 4567: TCP to fetch the audio, and UDP to answer the search for
+speakers. There's no need to turn the firewall off; allow that port from your own network instead. For example, if your
+addresses start with `192.168.0`:
+
+```
+# Ubuntu, Debian and others using ufw
+sudo ufw allow from 192.168.0.0/24 to any port 4567
+
+# Fedora and others using firewalld
+sudo firewall-cmd --permanent --add-port=4567/tcp --add-port=4567/udp && sudo firewall-cmd --reload
+```
 
 ## Build and run with Docker
 

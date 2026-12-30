@@ -13,6 +13,11 @@ module SonosRB
           value('TrackURI')
         end
 
+        # Position in the queue, counting from 1
+        def track_number
+          value('Track').to_i
+        end
+
         def title
           metadata('title')
         end

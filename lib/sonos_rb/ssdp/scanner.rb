@@ -8,9 +8,10 @@ module SonosRB
       SSDP_PORT = 1900
       TIMEOUT = 3
 
-      def initialize(search_target)
+      def initialize(search_target, port: nil)
         @found_locations = []
         @search_target = search_target
+        @port = port
       end
 
       def scan
@@ -23,12 +24,21 @@ module SonosRB
 
       private
 
-      attr_reader :found_locations, :search_target
+      attr_reader :found_locations, :search_target, :port
 
       def broadcast_search
         @socket = UDPSocket.new
+        listen_on_port if port
         @socket.setsockopt(Socket::SOL_SOCKET, Socket::SO_BROADCAST, 1)
         @socket.send(search_message, 0, SSDP_ADDRESS, SSDP_PORT)
+      end
+
+      # Speakers reply to the port the search came from. A fixed one can be
+      # allowed through a firewall.
+      def listen_on_port
+        @socket.bind('0.0.0.0', port)
+      rescue Errno::EADDRINUSE
+        nil
       end
 
       def collect_responses

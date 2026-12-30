@@ -16,7 +16,7 @@ module SonosRB
       <<~XML.delete("\n")
         <DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">
         <item id="-1" parentID="-1" restricted="true">
-        <res protocolInfo="http-get:*:#{track.content_type}:*">#{escape(uri)}</res>
+        <res protocolInfo="http-get:*:#{track.content_type}:*"#{duration}>#{escape(uri)}</res>
         <dc:title>#{escape(track.title)}</dc:title>
         <dc:creator>#{escape(track.artist)}</dc:creator>
         <upnp:album>#{escape(track.album)}</upnp:album>
@@ -30,6 +30,12 @@ module SonosRB
     private
 
     attr_reader :track, :base_url
+
+    # Without this the speaker reports no length, so the track can't be seeked.
+    def duration
+      seconds = track.duration
+      format(' duration="%d:%02d:%02d"', seconds / 3600, seconds / 60 % 60, seconds % 60) if seconds
+    end
 
     def escape(value) = SOAP::Envelope.escape(value)
   end
