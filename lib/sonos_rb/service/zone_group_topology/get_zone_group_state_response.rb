@@ -13,6 +13,13 @@ module SonosRB
           zone_groups.map { |group| "uuid:#{group.attributes['Coordinator']}" }
         end
 
+        def coordinator_locations
+          zone_groups.filter_map do |group|
+            coordinator = group.attributes['Coordinator']
+            group.elements["ZoneGroupMember[@UUID='#{coordinator}']"]&.attributes&.[]('Location')
+          end
+        end
+
         private
 
         def zone_groups

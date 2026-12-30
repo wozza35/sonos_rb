@@ -1,7 +1,7 @@
-require "sonos_rb/upnp/device"
+require "sonos_rb/device/base"
 require "sonos_rb/service/base"
 
-describe SonosRB::UPnP::Device do
+describe SonosRB::Device::Base do
   let(:attributes) do
     {
       deviceType: 'urn:schemas-upnp-org:device:MediaRenderer:1',
@@ -17,6 +17,11 @@ describe SonosRB::UPnP::Device do
   describe '#device_type' do
     subject { device.device_type }
     it { is_expected.to eq 'urn:schemas-upnp-org:device:MediaRenderer:1' }
+  end
+
+  describe '#name' do
+    subject { device.name }
+    it { is_expected.to eq 'MediaRenderer' }
   end
 
   describe '#friendly_name' do
@@ -65,6 +70,19 @@ describe SonosRB::UPnP::Device do
       let(:device) { described_class.new(attributes, embedded_devices: embedded_devices) }
 
       it { is_expected.to eq embedded_devices }
+    end
+  end
+
+  describe '#all_services' do
+    let(:own_service) { instance_double(SonosRB::Service::Base) }
+    let(:embedded_service) { instance_double(SonosRB::Service::Base) }
+    let(:embedded) { described_class.new(attributes, services: [embedded_service]) }
+    let(:device) { described_class.new(attributes, services: [own_service], embedded_devices: [embedded]) }
+
+    subject { device.all_services }
+
+    it 'returns its own services and those of its embedded devices' do
+      is_expected.to eq [own_service, embedded_service]
     end
   end
 end

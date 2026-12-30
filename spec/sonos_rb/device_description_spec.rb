@@ -15,7 +15,7 @@ describe SonosRB::DeviceDescription do
     end
 
     it 'returns a ZonePlayer' do
-      expect(zone_player).to be_a(SonosRB::ZonePlayer)
+      expect(zone_player).to be_a(SonosRB::Device::ZonePlayer)
     end
 
     it 'parses the zone player attributes' do
@@ -23,11 +23,6 @@ describe SonosRB::DeviceDescription do
       expect(zone_player.display_name).to eq('Arc')
       expect(zone_player.model_name).to eq('Sonos Arc')
       expect(zone_player.model_number).to eq('S19')
-      expect(zone_player.software_version).to eq('94.1-75110')
-      expect(zone_player.hardware_version).to eq('1.27.1.12-2.2')
-      expect(zone_player.serial_number).to eq('38-42-0M-E8-6A-35:D')
-      expect(zone_player.mac_address).to eq('38:42:0B:E5:1A:35')
-      expect(zone_player.zone_type).to eq('21')
     end
 
     it 'parses the services' do

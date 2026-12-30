@@ -1,6 +1,6 @@
 module SonosRB
-  module UPnP
-    class Device
+  module Device
+    class Base
       attr_reader :services, :embedded_devices
 
       def initialize(attributes, services: [], embedded_devices: [])
@@ -11,6 +11,10 @@ module SonosRB
 
       def device_type
         attributes[:deviceType]
+      end
+
+      def name
+        device_type.split(':')[-2]
       end
 
       def friendly_name
@@ -31,6 +35,10 @@ module SonosRB
 
       def udn
         attributes[:UDN]
+      end
+
+      def all_services
+        services + embedded_devices.flat_map(&:services)
       end
 
       private

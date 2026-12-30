@@ -1,43 +1,49 @@
-require_relative "commands/exit"
-require_relative "commands/help"
-require_relative "commands/scan"
-require_relative "commands/select"
+require_relative "command_registry"
 require_relative "session"
 require "readline"
 
 module SonosRB
   module CLI
     class Runner
-      COMMANDS = [
-        Commands::Help,
-        Commands::Exit,
-        Commands::Scan,
-        Commands::Select,
-      ].freeze
-
       HINT = "Type 'help' for a list of commands, 'exit' to quit."
       UNKNOWN_COMMAND = "Unknown command: '%s'. #{HINT}"
 
       def initialize(store = Session.new)
         @store = store
-        @command_lookup = COMMANDS.each_with_object({}) { |cmd, h| h[cmd.command_name] = cmd }
       end
 
       def start
         puts "SonosRB CLI started"
-        puts HINT
+        print_menu
+        previous = @store.selected_coordinator
 
-        while (line = Readline.readline("> ", true)) do
+        while (line = Readline.readline(prompt, true)) do
           run_command(line)
+
+          if @store.selected_coordinator != previous
+            print_menu
+            previous = @store.selected_coordinator
+          end
         end
       end
 
       private
 
+      def prompt
+        coordinator = @store.selected_coordinator
+        coordinator ? "#{coordinator.room_name}> " : "> "
+      end
+
+      def print_menu
+        CommandRegistry.commands_for(@store).each do |cmd|
+          puts "  #{cmd.command_name} - #{cmd.help}"
+        end
+      end
+
       def run_command(name)
-        command_class = @command_lookup[name]
-        if command_class
-          command_class.new(@store).execute
+        command = CommandRegistry.commands_for(@store).find { |cmd| cmd.command_name == name }
+        if command
+          command.execute
         else
           puts UNKNOWN_COMMAND % name
         end

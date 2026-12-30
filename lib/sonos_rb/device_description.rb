@@ -2,7 +2,7 @@ require 'net/http'
 require 'rexml/document'
 require_relative 'xml/element_parser'
 require_relative 'service'
-require_relative 'zone_player'
+require_relative 'device'
 
 module SonosRB
   class DeviceDescription
@@ -22,7 +22,7 @@ module SonosRB
     attr_reader :location
 
     def build_zone_player(element)
-      ZonePlayer.new(
+      Device.build(
         XML::ElementParser.parse(element),
         services: build_services(element),
         embedded_devices: build_embedded_devices(element)
@@ -34,7 +34,7 @@ module SonosRB
       return [] unless device_list
 
       device_list.elements.collect('device') do |device_xml|
-        UPnP::Device.new(XML::ElementParser.parse(device_xml), services: build_services(device_xml))
+        Device.build(XML::ElementParser.parse(device_xml), services: build_services(device_xml))
       end
     end
 

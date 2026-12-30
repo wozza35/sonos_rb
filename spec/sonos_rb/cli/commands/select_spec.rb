@@ -20,8 +20,8 @@ describe SonosRB::CLI::Commands::Select do
     let(:store) { SonosRB::CLI::Session.new }
     let(:unit) { described_class.new(store) }
 
-    let(:coordinator_1) { instance_double(SonosRB::ZonePlayer, room_name: 'Bedroom', display_name: 'Arc') }
-    let(:coordinator_2) { instance_double(SonosRB::ZonePlayer, room_name: 'Living Room', display_name: 'One') }
+    let(:coordinator_1) { instance_double(SonosRB::Device::ZonePlayer, room_name: 'Bedroom', display_name: 'Arc') }
+    let(:coordinator_2) { instance_double(SonosRB::Device::ZonePlayer, room_name: 'Living Room', display_name: 'One') }
     let(:coordinators) { [coordinator_1, coordinator_2] }
     let(:network) { instance_double(SonosRB::Network, coordinators: coordinators) }
 

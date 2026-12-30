@@ -1,9 +1,9 @@
-require_relative "base"
+require_relative "store_command"
 
 module SonosRB
   module CLI
     module Commands
-      class Exit < Base
+      class Exit < StoreCommand
         def self.command_name
           "exit"
         end

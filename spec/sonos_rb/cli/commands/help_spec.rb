@@ -16,14 +16,14 @@ describe SonosRB::CLI::Commands::Help do
   end
 
   describe "#execute" do
-    let(:session) { instance_double(SonosRB::CLI::Session) }
+    let(:session) { instance_double(SonosRB::CLI::Session, selected_coordinator: nil) }
     let(:unit) { described_class.new(session) }
 
     subject { unit.execute }
 
-    it "lists all available commands" do
+    it "lists the commands available in the current context" do
       expect { subject }.to output(
-        SonosRB::CLI::Runner::COMMANDS.map { |cmd| "  #{cmd.command_name} - #{cmd.help}\n" }.join
+        SonosRB::CLI::CommandRegistry.commands_for(session).map { |cmd| "  #{cmd.command_name} - #{cmd.help}\n" }.join
       ).to_stdout
     end
   end

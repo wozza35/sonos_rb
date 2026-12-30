@@ -1,0 +1,61 @@
+[x-cloak], [hidden] { display: none !important; }
+
+:root { --pico-font-size: 100%; --pico-form-element-spacing-vertical: .5rem; }
+body { padding-bottom: 8rem; }
+h2 { margin: 0; }
+small { color: var(--pico-muted-color); }
+input, select, button { margin: 0 !important; }
+img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+button.plain { background: none; border: 0; box-shadow: none; color: inherit; padding: .5rem; }
+button.plain:focus-visible { outline: 2px solid var(--pico-primary); }
+
+.topbar, main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+.topbar { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; }
+.speaker, .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.speaker select { min-width: 12rem; }
+.speaker button, .actions button, .heading > button { white-space: nowrap; }
+.heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+
+.notice { display: flex; justify-content: space-between; align-items: center; padding: .5rem 1rem; border: 1px solid var(--pico-del-color); border-radius: var(--pico-border-radius); }
+.empty { text-align: center; padding: 4rem 0; }
+
+.art { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--pico-border-radius); background: var(--pico-muted-border-color); }
+.albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; }
+.album { text-align: left; min-width: 0; align-self: start; }
+.album:hover { background: var(--pico-card-sectioning-background-color); }
+.album .art { margin-bottom: .5rem; }
+.album strong, .album small, .names > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+button.back { padding-left: 0; margin-bottom: .5rem !important; }
+.tracks { padding: 0; }
+.tracks li { list-style: none; display: flex; margin: 0; border-bottom: 1px solid var(--pico-muted-border-color); }
+.tracks li:hover { background: var(--pico-card-sectioning-background-color); }
+.tracks .current .names > span { color: var(--pico-primary); font-weight: 600; }
+.track { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1rem; text-align: left; }
+.number { width: 2rem; text-align: right; color: var(--pico-muted-color); }
+.names { flex: 1; min-width: 0; }
+.time { color: var(--pico-muted-color); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.add { width: 3rem; font-size: 1.25rem; }
+
+.player { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 1.5rem; align-items: center; padding: .75rem 1rem; background: var(--pico-card-background-color); border-top: 1px solid var(--pico-muted-border-color); }
+.now { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.now .art { width: 3.5rem; flex: none; }
+.buttons { display: flex; justify-content: center; align-items: center; gap: .5rem; }
+.buttons button { width: 2.75rem; height: 2.75rem; padding: 0; line-height: 1; }
+.toggle { border-radius: 50%; }
+.progress { display: flex; align-items: center; gap: .75rem; }
+.progress .time { min-width: 2.5rem; }
+.volume { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: .875rem; }
+
+.toast { position: fixed; bottom: 8rem; left: 50%; transform: translateX(-50%); padding: .5rem 1rem; border-radius: var(--pico-border-radius); background: var(--pico-contrast-background); color: var(--pico-contrast-inverse); }
+
+@media (max-width: 48rem) {
+  body { padding-bottom: 14rem; }
+  .topbar { grid-template-columns: 1fr; gap: .5rem; }
+  .speaker select { flex: 1; min-width: 0; }
+  .albums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+  .player { grid-template-columns: 1fr; gap: .25rem; }
+  .now .art { width: 2.5rem; }
+  .toast { bottom: 14rem; }
+}

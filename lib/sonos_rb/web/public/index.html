@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SonosRB</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+  <script defer src="/vendor/alpine.min.js"></script>
+</head>
+<body x-data="sonos" x-cloak>
+  <header class="topbar">
+    <strong>SonosRB</strong>
+    <input type="search" placeholder="Search songs, artists, albums" aria-label="Search music" x-model="search">
+    <div class="speaker">
+      <select aria-label="Speaker" x-model="speakerId" @change="speakerChanged" :disabled="!speakers.length">
+        <template x-if="!speakers.length">
+          <option value="" x-text="findingSpeakers ? 'Finding speakers…' : 'No speakers found'"></option>
+        </template>
+        <template x-for="speaker in speakers" :key="speaker.id">
+          <option :value="speaker.id" :selected="speaker.id === speakerId" x-text="speaker.name + (speaker.model ? ' (' + speaker.model + ')' : '')"></option>
+        </template>
+      </select>
+      <button class="secondary outline" @click="loadSpeakers(true)" :aria-busy="findingSpeakers" :disabled="findingSpeakers">Rescan</button>
+      <button x-show="desktopAudio" @click="command('live')" :disabled="!speakerId || (now?.live && playing)" x-text="now?.live && playing ? 'Playing desktop' : 'Play desktop audio'"></button>
+    </div>
+  </header>
+
+  <main>
+    <p class="notice" role="alert" x-show="error">
+      <span x-text="error"></span>
+      <button class="plain" @click="error = ''" aria-label="Dismiss">✕</button>
+    </p>
+
+    <template x-if="!tracks.length">
+      <section class="empty">
+        <p x-show="scanning" aria-busy="true">Reading your music…</p>
+        <div x-show="!scanning && loaded">
+          <h2>No music found</h2>
+          <p>Add MP3, M4A, FLAC, WAV, OGG or WMA files to <code x-text="directory"></code>, then refresh.</p>
+          <button @click="rescanLibrary">Refresh library</button>
+        </div>
+      </section>
+    </template>
+
+    <!-- Albums -->
+    <template x-if="tracks.length && !search.trim() && !album">
+      <section>
+        <div class="heading">
+          <h2>Albums</h2>
+          <button class="secondary outline" @click="rescanLibrary" :aria-busy="scanning" :disabled="scanning">Refresh library</button>
+        </div>
+        <div class="albums">
+          <template x-for="item in albums" :key="item.key">
+            <button class="plain album" @click="openAlbum(item)">
+              <span class="art"><img :src="'/art/' + item.tracks[0].id" alt="" loading="lazy" @error="$el.hidden = true"></span>
+              <strong x-text="item.name"></strong>
+              <small x-text="item.artist"></small>
+            </button>
+          </template>
+        </div>
+      </section>
+    </template>
+
+    <!-- An album, or search results -->
+    <template x-if="tracks.length && (search.trim() || album)">
+      <section>
+        <button class="plain back" @click="album = null; search = ''">← All albums</button>
+        <div class="heading">
+          <div>
+            <h2 x-text="search.trim() ? 'Search results' : album.name"></h2>
+            <small x-text="search.trim() ? resultCount : album.artist"></small>
+          </div>
+          <div class="actions" x-show="visibleTracks.length && !search.trim()">
+            <button @click="play(0)" :disabled="!speakerId">Play album</button>
+            <button class="secondary outline" @click="enqueue(visibleTracks)" :disabled="!speakerId">Add to queue</button>
+          </div>
+        </div>
+        <p x-show="!visibleTracks.length">Nothing matches your search.</p>
+        <ol class="tracks">
+          <template x-for="(track, index) in visibleTracks" :key="track.id">
+            <li :class="{ current: track.id === now?.track_id }">
+              <button class="plain track" @click="play(index)" :disabled="!speakerId">
+                <span class="number" x-text="search.trim() ? '▶' : (track.number || index + 1)"></span>
+                <span class="names">
+                  <span x-text="track.title"></span>
+                  <small x-text="search.trim() ? track.artist + ' · ' + track.album : track.artist"></small>
+                </span>
+                <span class="time" x-text="time(track.duration)"></span>
+              </button>
+              <button class="plain add" @click="enqueue([track])" :disabled="!speakerId" :aria-label="'Add ' + track.title + ' to queue'" title="Add to queue">+</button>
+            </li>
+          </template>
+        </ol>
+      </section>
+    </template>
+  </main>
+
+  <footer class="player" x-show="speakerId">
+    <div class="now">
+      <span class="art"><template x-if="now?.track_id"><img :key="now.track_id" :src="'/art/' + now.track_id" alt="" @load="$el.hidden = false" @error="$el.hidden = true"></template></span>
+      <div class="names">
+        <strong x-text="now?.title || 'Nothing playing'"></strong>
+        <small x-text="now?.artist || ''"></small>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="buttons">
+        <button class="plain" @click="command('previous')" :disabled="now?.live" aria-label="Previous track">⏮&#xFE0E;</button>
+        <button class="toggle" @click="command(playing ? 'pause' : 'resume')" :aria-label="playing ? 'Pause' : 'Play'" x-text="playing ? '⏸\uFE0E' : '▶\uFE0E'"></button>
+        <button class="plain" @click="command('next')" :disabled="now?.live" aria-label="Next track">⏭&#xFE0E;</button>
+      </div>
+      <div class="progress">
+        <span class="time" x-text="time(position)"></span>
+        <input type="range" min="0" :max="now?.duration || 0" :value="position" :disabled="!now?.duration" aria-label="Position"
+               @input="seeking = true; position = +$el.value" @change="seek(+$el.value)">
+        <span class="time" x-text="time(now?.duration)"></span>
+      </div>
+    </div>
+    <label class="volume">
+      <span>Volume</span>
+      <input type="range" min="0" max="100" :value="volume" @input="adjusting = true; volume = +$el.value" @change="setVolume(+$el.value)">
+    </label>
+  </footer>
+
+  <div class="toast" role="status" x-show="message" x-text="message"></div>
+</body>
+</html>
